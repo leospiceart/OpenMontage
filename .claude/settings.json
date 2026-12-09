@@ -1,0 +1,24 @@
+{
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "for S in \"$CLAUDE_PROJECT_DIR/../openmontage-production\" \"$CLAUDE_PROJECT_DIR/../OpenMontage-Production\"; do if [ -x \"$S/scripts/session-start.sh\" ]; then \"$S/scripts/session-start.sh\" \"$CLAUDE_PROJECT_DIR\" || true; break; fi; done"
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "for S in \"$CLAUDE_PROJECT_DIR/../openmontage-production\" \"$CLAUDE_PROJECT_DIR/../OpenMontage-Production\"; do if [ -x \"$S/scripts/save.sh\" ]; then \"$S/scripts/save.sh\" \"Auto-save at end of turn\" >/dev/null 2>&1 || true; break; fi; done"
+          }
+        ]
+      }
+    ]
+  }
+}
