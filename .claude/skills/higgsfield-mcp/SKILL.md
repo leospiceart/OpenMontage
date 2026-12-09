@@ -66,15 +66,21 @@ Read the stage director skill and the Layer 3 prompting skill for the chosen mod
 2. References: upload local files with `media_upload` → PUT → `media_confirm`, or pass the job id of an earlier
    generation. Respect the model's role rules (for Happy Wan, `start_image` / `end_image` cannot be combined with reference media).
 3. Quote.
-4. **Record intent before the paid call:**
+4. **Record and push the intent before the paid call:**
    `python <storage>/scripts/mcp_asset.py intent --project <id> --scene <scene_id> --model <model> --credits <quote> --prompt-file <path> --params '<json>'`
-   It prints a `request_id`. If it refuses because the scene already has an open request, do **not** submit: go to 3a.
-   `--retake` is only for another paid take the user has approved.
-5. Submit **one** request with `generate_image` / `generate_video`, passing the approved model id explicitly.
-   For a batch, record one intent per shot first, then submit the batch.
+   It writes the intent to the ledger, commits and pushes it, and prints a `request_id` only after the remote
+   confirms it holds the intent. Exit 5 means the intent could not be pushed and was withdrawn: **do not submit**;
+   tell the user, fix the push, record the intent again. If it refuses because the scene already has an open
+   request, do **not** submit: go to 3a. `--retake` is only for another paid take the user has approved.
+5. **Last check, then submit.** Immediately before the paid call run
+   `python <storage>/scripts/mcp_asset.py pushed --project <id> --request-id <request_id>` (repeat `--request-id` for a batch).
+   Only exit 0 (`PUSHED … Safe to submit`) allows the call. Then submit **one** request with
+   `generate_image` / `generate_video`, passing the approved model id explicitly.
+   For a batch, record one intent per shot first, run `pushed` for all of them, then submit the batch.
 6. **Immediately — before polling, before anything else — persist the job id:**
    `python <storage>/scripts/mcp_asset.py submitted --project <id> --request-id <request_id> --job-id <job_id>`
-   then `bash <storage>/scripts/save.sh "<project>: <scene_id> submitted"`. Only after both succeed, continue.
+   It records the job id, commits and pushes. Exit 6 means recorded locally but not pushed: tell the user and run
+   `bash <storage>/scripts/save.sh` until it succeeds. Only then continue.
 7. Poll with `jobs_wait` (≤ 15 s per call) until terminal.
 8. Download the result to `projects/<id>/assets/images|video|audio/<scene_id>_<n>.<ext>`.
    If the download host is refused by the network policy, that is an environment blocker: report the host; do not work around it.
@@ -122,6 +128,7 @@ It refuses to commit anything that looks like a credential, token or signed URL;
 - Silent fallback to the next model after a failure. Forbidden.
 - Writing assets outside `projects/<id>/` — invisible to Backlot and not saved.
 - Putting any key, token or signed URL into the storage repository or the ledger. Store job ids, not result URLs.
+- Submitting before `intent` printed a request id and `pushed` exited 0. An interruption there leaves a paid job with no durable record.
 - Polling or downloading before the job id is in the ledger and pushed. An interruption there costs a duplicate paid generation.
 - Treating a hook message as noise. `[production-storage]` warnings and errors must be relayed to the user.
 - Skipping the manifest entry: the file exists but the board and the compose stage cannot see it.
@@ -132,6 +139,7 @@ It refuses to commit anything that looks like a credential, token or signed URL;
 |---|---|
 | Provider route and model logged | `capability_extension` + `provider_selection` entries, `user_approved: true` |
 | Every paid call quoted and approved | Ledger `quoted_credits` present on every `intent` line |
+| Every intent was on the remote before its paid call | In `git log -p` of the ledger, each `intent` line's commit precedes its `submitted` line's commit |
 | No open or duplicate requests | `mcp_asset.py pending` exits 0; no scene has two paid takes without `retake: true` |
 | Model used = model approved | Ledger `model` matches the latest decision for that subject |
 | Assets on disk and in manifest | Each completed ledger line has a manifest entry whose file exists |
