@@ -117,6 +117,9 @@ is set. Until then, report credits in chat at every gate and say the meter exclu
 Run `save.sh` after: project init, every checkpoint write, every approved gate, every submitted job id, every
 generated asset or batch, and every render. The Stop hook also saves at the end of every turn.
 
+Storage lives on the storage repository's `main` branch only: `session-start.sh` switches its checkout to `main`, and
+`save.sh` refuses to push anything else, so the next session always restores this one's work.
+
 `save.sh` never hides a problem. Exit 1 means **not saved or not pushed** — read the message, tell the user
 immediately, fix it, and save again before doing more work. Exit 3 means saved, with files over 95 MB stored as
 90 MB parts under `<file>.parts/` (checksummed, rebuilt automatically by `session-start.sh`) — tell the user which files.
