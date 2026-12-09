@@ -15,14 +15,18 @@ It is **not** a registry tool. `image_selector` / `video_selector` cannot see it
 
 ## 0. Preconditions — check, do not assume
 
-1. Higgsfield connector tools are loaded (`mcp__Higgsfield__models_explore`). If not, stop: this route is unavailable.
+1. Higgsfield connector tools are available (`models_explore`, `balance`, `estimate_video_cost`, `generate_video`, `jobs_wait` …).
+   Their prefix varies by session — `mcp__Higgsfield__…` in some, `mcp__<connector-id>__…` in others — and they may be deferred:
+   find them by tool name with ToolSearch. If none exist, stop: this route is unavailable.
 2. Storage is linked: `OpenMontage/projects` is a symlink into the `OpenMontage-Production` checkout. The
    SessionStart hook (`.claude/hooks/production-storage.sh`) does this when the repository is present and prints
-   a `[production-storage]` line. If it printed a WARNING or ERROR, tell the user, attach the repository,
-   clone it beside OpenMontage, and run its `scripts/session-start.sh <OpenMontage path>` before any production work.
+   a `[production-storage]` line. If it printed a WARNING or ERROR, tell the user, attach the repository
+   (`add_repo`; if that is refused, the user must start the session with both repositories selected or add the
+   storage repository to the environment's Repositories list), clone it beside OpenMontage, and run its
+   `scripts/session-start.sh <OpenMontage path>`. Do no production work until storage is linked.
 3. Open paid jobs: run `python <storage>/scripts/mcp_asset.py pending`. If anything is listed, resolve it first (section 3a).
 4. Read `model_preferences.yaml` in the storage repository. It is the user's standing preference, not approval to spend.
-5. `mcp__Higgsfield__balance` — report credits and plan. If credits cannot cover the plan, say so before any proposal is approved.
+5. `balance` — report credits and plan. If credits cannot cover the plan, say so before any proposal is approved.
 
 ## 1. Model selection — never switch without approval
 
